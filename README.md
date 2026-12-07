@@ -84,7 +84,7 @@ request → edge shield (detect) → on detection: contain source + record attri
 
 **Python (zero external dependencies):**
 ```bash
-pip install root-justice
+pip install git+https://github.com/qanvass/root-justice.git
 root-justice demo              # runs a self-contained local simulation against loopback
 root-justice demo --keep-alive # keep the shield running to explore the live /dashboard on loopback
 ```

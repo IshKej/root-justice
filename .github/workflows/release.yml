@@ -51,7 +51,7 @@ jobs:
         run: twine check dist/*
 
       - name: Publish to PyPI (OIDC Trusted Publishing)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_PYPI == 'true'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: true
