@@ -6,6 +6,10 @@
 # never reaches out to any attacker address.
 FROM python:3.13-slim
 
+LABEL org.opencontainers.image.source="https://github.com/qanvass/root-justice" \
+      org.opencontainers.image.description="Root Justice / Artex Antidote: defensive 2:1 blue-team swarm, origin attribution, and federal incident reporting." \
+      org.opencontainers.image.licenses="MIT"
+
 # No bytecode writes, unbuffered stdout for container logs.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -14,7 +18,7 @@ WORKDIR /app
 
 # Install the package itself (standard-library only — no third-party runtime
 # deps, so this stays fast and offline-friendly).
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY artex_antidote ./artex_antidote
 RUN pip install --no-cache-dir .
 

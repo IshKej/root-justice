@@ -38,6 +38,9 @@ root-justice = "artex_antidote.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/qanvass/root-justice"
+Repository = "https://github.com/qanvass/root-justice"
+Issues = "https://github.com/qanvass/root-justice/issues"
+Changelog = "https://github.com/qanvass/root-justice/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["artex_antidote"]
