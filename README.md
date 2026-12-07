@@ -89,6 +89,10 @@ root-justice demo              # runs a self-contained local simulation against 
 root-justice demo --keep-alive # keep the shield running to explore the live /dashboard on loopback
 ```
 
+<p align="center">
+  <img src="assets/dashboard-preview.png" alt="Root Justice loopback operator dashboard showing enforcing mode, intact hash-chained evidence ledger, severity breakdown, and blocked IPs" width="820">
+</p>
+
 **Docker (loopback-only, log-only by default):**
 ```bash
 docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/qanvass/root-justice:latest
