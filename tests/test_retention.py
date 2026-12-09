@@ -8,7 +8,6 @@ monkeypatching the module-level ``_file_size`` seam.
 
 from __future__ import annotations
 
-import os
 import tempfile
 import unittest
 from pathlib import Path
