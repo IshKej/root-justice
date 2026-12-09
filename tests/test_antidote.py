@@ -352,6 +352,60 @@ class TestStixValidation(unittest.TestCase):
         self.assertTrue(any("ipv4-addr.value" in e for e in result["errors"]))
         self.assertTrue(any("bundle.id" in e for e in result["errors"]))
 
+    def test_ipv6_only_bundle_emits_ipv6_sco_and_pattern(self) -> None:
+        records = [{"attributed_ip": "2001:db8::1", "user_agent": "nuclei",
+                    "timestamp_utc": "2026-11-26T20:00:00.000Z", "reasons": ["canary"]}]
+        bundle = build_stix_bundle(records, "Test Incident")
+        addr_objs = [o for o in bundle["objects"] if o["type"].endswith("-addr")]
+        self.assertEqual(len(addr_objs), 1)
+        self.assertEqual(addr_objs[0]["type"], "ipv6-addr")
+        self.assertTrue(addr_objs[0]["id"].startswith("ipv6-addr--"))
+        self.assertEqual(addr_objs[0]["value"], "2001:db8::1")
+        patterns = [o["pattern"] for o in bundle["objects"] if o["type"] == "indicator"]
+        self.assertEqual(patterns, ["[ipv6-addr:value = '2001:db8::1']"])
+        result = validate_stix_bundle(bundle)
+        self.assertTrue(result["valid"], result["errors"])
+
+    def test_ipv4_output_unchanged(self) -> None:
+        bundle = build_stix_bundle(self._records(), "Test Incident")
+        addr_objs = [o for o in bundle["objects"] if o["type"].endswith("-addr")]
+        self.assertEqual([o["type"] for o in addr_objs], ["ipv4-addr"])
+        self.assertTrue(addr_objs[0]["id"].startswith("ipv4-addr--"))
+        patterns = [o["pattern"] for o in bundle["objects"] if o["type"] == "indicator"]
+        self.assertEqual(patterns, ["[ipv4-addr:value = '203.0.113.45']"])
+
+    def test_mixed_ipv4_ipv6_bundle(self) -> None:
+        records = [
+            {"attributed_ip": "203.0.113.45", "user_agent": "nuclei",
+             "timestamp_utc": "2026-11-26T20:00:00.000Z", "reasons": ["canary"]},
+            {"attributed_ip": "2001:db8::1", "user_agent": "nuclei",
+             "timestamp_utc": "2026-11-26T20:01:00.000Z", "reasons": ["canary"]},
+        ]
+        bundle = build_stix_bundle(records, "Test Incident")
+        by_type = {}
+        for o in bundle["objects"]:
+            if o["type"].endswith("-addr"):
+                by_type[o["type"]] = o["value"]
+        self.assertEqual(by_type, {"ipv4-addr": "203.0.113.45", "ipv6-addr": "2001:db8::1"})
+        patterns = sorted(o["pattern"] for o in bundle["objects"] if o["type"] == "indicator")
+        self.assertEqual(patterns, ["[ipv4-addr:value = '203.0.113.45']",
+                                    "[ipv6-addr:value = '2001:db8::1']"])
+        result = validate_stix_bundle(bundle)
+        self.assertTrue(result["valid"], result["errors"])
+
+    def test_invalid_ipv6_value_is_caught(self) -> None:
+        bundle = {
+            "type": "bundle",
+            "id": "bundle--" + "0" * 8 + "-" + "0" * 4 + "-" + "0" * 4 + "-" + "0" * 4 + "-" + "0" * 12,
+            "objects": [
+                {"type": "ipv6-addr", "spec_version": "2.1",
+                 "id": "ipv6-addr--00000000-0000-0000-0000-000000000000", "value": "203.0.113.45"},
+            ],
+        }
+        result = validate_stix_bundle(bundle)
+        self.assertFalse(result["valid"])
+        self.assertTrue(any("ipv6-addr.value" in e for e in result["errors"]))
+
 
 class TestExistingBehavior(unittest.TestCase):
     def test_reverse_engineer_attack_synthesizes_coraza_and_python(self) -> None:
