@@ -13,23 +13,28 @@
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License">
   <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg" alt="Standard library only">
-  <img src="https://img.shields.io/badge/tests-448%20passing-brightgreen.svg" alt="448 tests passing">
+  <img src="https://img.shields.io/badge/tests-460%2B%20passing-brightgreen.svg" alt="460+ tests passing">
+  <a href="https://github.com/qanvass/root-justice/pkgs/container/root-justice"><img src="https://img.shields.io/badge/docker-ghcr.io-2496ED.svg" alt="Docker GHCR"></a>
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs welcome">
   <img src="https://img.shields.io/badge/scope-strictly%20defensive-informational.svg" alt="Strictly defensive">
 </p>
 
-> **Root Justice** is an open-source, strictly-defensive blue-team edge shield and
-> incident-evidence toolkit. It detects autonomous scanners and **LLM / AI-agent-driven
-> attacks** (nuclei, sqlmap, ffuf, bbot, and AI "hacking agents"), contains them inline
-> with virtual patches, tarpits and decoys, attributes the true origin (RDAP + ASN, no
-> spoofable headers), and assembles a tamper-evident, **STIX 2.1 / FBI IC3 / CISA**-ready
-> evidence package for a human to review. Zero hack-back. Stdlib-only. Runs anywhere Python does.
+<p align="center">
+  <a href="#try-it-in-10-seconds">Try in 10s</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#how-root-justice-compares">Compare</a> ·
+  <a href="#install-deploy-as-a-service">Install</a> ·
+  <a href="#use-cli">CLI</a> ·
+  <a href="#defense-coverage-ai-hacking-tool-classes">Defense coverage</a>
+</p>
 
-A **strictly defensive** blue-team edge shield: it detects autonomous scanner /
-LLM-driven probing (e.g. Artex-style tooling), and on detection it contains the
-source inline and records attribution evidence in a **tamper-evident
-(hash-chained)** ledger. It can then prepare **FBI IC3 / CISA** evidence packages
-for a human to review and submit.
+> **Root Justice** is an open-source, **strictly defensive** blue-team edge shield and
+> incident-evidence toolkit. It detects autonomous scanners and **LLM / AI-agent-driven
+> probing** (nuclei, sqlmap, ffuf, bbot, and Artex-style AI hacking agents), contains
+> them inline with virtual patches, tarpits, and decoys, attributes the true origin from
+> the unspoofable TCP peer (RDAP + ASN), and records every event in a **tamper-evident
+> (SHA-256 hash-chained)** ledger ready to export as **STIX 2.1 / FBI IC3 / CISA**
+> evidence packages for a human to review. Zero hack-back. Fail-open. Stdlib-only.
 
 ### Naming
 
@@ -75,6 +80,25 @@ request → edge shield (detect) → on detection: contain source + record attri
 - **Fail-open**: any internal error allows traffic — the shield never takes down
   the app it protects.
 
+## Try it in 10 seconds
+
+**Python (zero external dependencies):**
+```bash
+pip install git+https://github.com/qanvass/root-justice.git
+root-justice demo              # runs a self-contained local simulation against loopback
+root-justice demo --keep-alive # keep the shield running to explore the live /dashboard on loopback
+```
+
+<p align="center">
+  <img src="assets/dashboard-preview.png" alt="Root Justice loopback operator dashboard showing enforcing mode, intact hash-chained evidence ledger, severity breakdown, and blocked IPs" width="820">
+</p>
+
+**Docker (loopback-only, log-only by default):**
+```bash
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/qanvass/root-justice:latest
+```
+For a hardened container with a read-only rootfs, dropped capabilities, and a persistent evidence volume, run `docker compose up` (see [Run in Docker](#run-in-docker-log-only-by-default)).
+
 ## Install (deploy as a service)
 
 Safe by default: starts **log-only**, bound to `127.0.0.1`.
@@ -94,6 +118,18 @@ sudo systemctl restart root-justice
 
 The service runs **unprivileged** (systemd `DynamicUser` / Windows virtual
 service account). Admin is used only to register it.
+
+## How Root Justice compares
+
+| Capability | Root Justice | Fail2Ban | CrowdSec | ModSecurity / Coraza |
+| --- | --- | --- | --- | --- |
+| **Runtime dependencies** | Python 3.10+ stdlib only (zero runtime deps) | Python + firewall backend (`iptables`/`nftables`) | Go agent + DB + separate bouncer | C++/Go WAF embedded in Nginx/Apache/Caddy + OWASP CRS |
+| **Inline tarpit & decoys** | Built-in (`--enforce`: adaptive tarpit, decoys, virtual patches) | No (out-of-band log bans) | Via bouncers (IP bans / CAPTCHA; no decoys) | Block / drop / redirect via SecLang (no tarpit/decoys) |
+| **Unspoofable origin attribution (RDAP/ASN)** | Built-in (TCP peer inward, trusted-proxy check, confidence, RDAP/ASN) | Log IP only | Log IP + community intel & GeoIP/AS | Request-level IP matching only |
+| **Tamper-evident STIX 2.1 / IC3 evidence** | Built-in (SHA-256 hash-chained ledger, human-reviewed STIX 2.1 & IC3/CISA bundles, optional HMAC seal) | No (plain logs) | No (alerts/decisions API) | No (audit logs) |
+| **Fail-open guarantee** | Yes — internal shield errors always allow traffic | Out-of-band (not inline) | Out-of-band detection; bouncer-dependent | Configurable per host proxy |
+
+Root Justice complements rather than replaces dedicated WAFs or crowd-sourced blocklists — it can export CrowdSec decisions and Coraza/ModSecurity SecLang rules directly (see [Integration points](#integration-points-for-the-gocoraza-core--crowdsec)).
 
 ## Use (CLI)
 
@@ -204,7 +240,7 @@ and keep the unauthenticated `/dashboard` off the network.
 ## Test
 
 ```bash
-python -m unittest discover -s tests -v      # 390 tests
+python -m unittest discover -s tests -v      # 460+ tests
 ```
 
 ## Integration points (for the Go/Coraza core & CrowdSec)

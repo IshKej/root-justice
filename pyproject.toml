@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "root-justice"
-version = "0.1.0"
+version = "0.2.0"
 description = "Root Justice / Artex Antidote: defensive 2:1 blue-team swarm, origin attribution, and federal incident reporting."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Root Justice" }]
 keywords = [
@@ -38,6 +38,9 @@ root-justice = "artex_antidote.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/qanvass/root-justice"
+Repository = "https://github.com/qanvass/root-justice"
+Issues = "https://github.com/qanvass/root-justice/issues"
+Changelog = "https://github.com/qanvass/root-justice/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["artex_antidote"]

@@ -16,6 +16,7 @@ from . import coverage, credpolicy, domainwatch, firmware_audit, hardening, post
 from .allowlist import Allowlist
 from .attribution import attribute_origin, lookup_rdap, reverse_engineer_request, run_rea_static_analysis
 from .dashboard import Alerter, build_stats, render_dashboard
+from .demo import run_demo
 from .evidence import EvidenceStore, build_review_manifest
 from .health import health_payload
 from .host_audit import check_local_ports
@@ -245,6 +246,17 @@ def main() -> None:
                          help="Print the defensive control matrix (AI-hacking-tool classes)")
     cov.add_argument("--markdown", action="store_true", help="Render Markdown instead of JSON")
 
+    dmo = sub.add_parser("demo",
+                         help="Run a local 100% offline loopback showcase of the shield, decoys, and evidence chain")
+    dmo.add_argument("--port", type=int, default=0,
+                     help="Loopback port on 127.0.0.1 for the demo shield (default: 0 for ephemeral)")
+    dmo.add_argument("--out-dir", default="",
+                     help="Directory to retain demo evidence, STIX bundle, and dashboard HTML (default: temp dir)")
+    dmo.add_argument("--keep-alive", action="store_true",
+                     help="Keep the demo shield and /dashboard running on 127.0.0.1 until Ctrl-C")
+    dmo.add_argument("--json", action="store_true", dest="as_json",
+                     help="Emit a structured JSON summary instead of the terminal walkthrough")
+
     args = parser.parse_args()
 
     try:
@@ -320,6 +332,17 @@ def _dispatch(args: argparse.Namespace) -> None:
                 "matrix": coverage.coverage_matrix(),
                 "summary": coverage.summary(),
             }, indent=2))
+        return
+
+    if args.cmd == "demo":
+        result = run_demo(
+            port=args.port,
+            out_dir=args.out_dir or None,
+            keep_alive=args.keep_alive,
+            as_json=args.as_json,
+        )
+        if not result.get("ok"):
+            raise SystemExit(1)
         return
 
     if args.cmd == "serve":

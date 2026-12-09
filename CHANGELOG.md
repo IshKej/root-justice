@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- **`root-justice demo` command** — one-command, 100% offline loopback showcase
+  demonstrating benign passthrough, SQLi/path-traversal virtual patching,
+  `/.env` canary decoy + containment, `/wp-admin` block, hash-chained ledger
+  verification, STIX 2.1 validation, and optional `--keep-alive` `/dashboard`.
+- **Release workflow** (`.github/workflows/release.yml`) publishing multi-arch
+  (`linux/amd64`, `linux/arm64`) Docker images to `ghcr.io/qanvass/root-justice`
+  and verifying Python sdist/wheel builds (with opt-in PyPI OIDC Trusted
+  Publishing via `vars.ENABLE_PYPI`).
+- **README quickstart & comparison** — 10-second Python/Docker quickstart and
+  comparison matrix against Fail2Ban, CrowdSec, and ModSecurity/Coraza.
+- **README coverage-matrix sync test** (`tests/test_readme_coverage_sync.py`,
+  #8 by `@IshKej`) keeping `README.md` in lockstep with `coverage.py`.
+- **GitHub contributor templates** (`.github/ISSUE_TEMPLATE/feature_request.md`
+  and `.github/pull_request_template.md`, #6 by `@md1qamar`).
+
+### Changed
+
+- **Consolidated IP validation** into `artex_antidote._netutil` (`valid_ip`,
+  `is_valid_ip`) across `origin.py`, `attribution.py`, `intel.py`, and
+  `allowlist.py` (#7 by `@IshKej`).
+- **Dockerfile** now includes `LICENSE` in build context and standard OCI
+  labels.
+
+### Fixed
+
+- Windows binary-mode key-file writes in `signing.generate_key` (`O_BINARY`).
+
 ## [0.1.0] - 2026-11-26
 
 First public release. Root Justice (Artex Antidote) is a strictly-defensive,
@@ -50,6 +81,6 @@ The following audit items are acknowledged and **deferred** to a later release:
 - real RFC-3161 TSA (trusted timestamping)
 - structured logging
 - CLI dispatch-dict refactor
-- `_netutil` deduplication
 
+[0.2.0]: https://github.com/qanvass/root-justice/releases/tag/v0.2.0
 [0.1.0]: https://github.com/qanvass/root-justice/releases/tag/v0.1.0
