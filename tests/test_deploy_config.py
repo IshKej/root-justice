@@ -72,3 +72,43 @@ class DockerComposeTests(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+
+
+class ReverseProxyExampleTests(unittest.TestCase):
+    """Text-level guards for the nginx/Caddy reverse-proxy examples.
+
+    Both examples must proxy to the loopback service and keep the operator
+    dashboard unreachable from external callers (see GH-14).
+    """
+
+    def test_nginx_example_targets_loopback_service(self):
+        text = _read("deploy", "nginx", "root-justice.conf.example")
+        self.assertIn("proxy_pass http://127.0.0.1:8080", text)
+
+    def test_nginx_example_forwards_client_headers(self):
+        text = _read("deploy", "nginx", "root-justice.conf.example")
+        # Origin attribution depends on the proxy appending the real client IP.
+        self.assertIn("proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for", text)
+        self.assertIn("proxy_set_header X-Forwarded-Proto $scheme", text)
+
+    def test_nginx_example_blocks_dashboard(self):
+        text = _read("deploy", "nginx", "root-justice.conf.example")
+        self.assertTrue(
+            re.search(r"location\s+/dashboard\s*\{[^}]*return\s+404", text, re.DOTALL),
+            "nginx example must return 404 for /dashboard",
+        )
+        # The matching --trusted-proxy flag must be documented alongside.
+        self.assertIn("--trusted-proxy 127.0.0.1", text)
+
+    def test_caddy_example_targets_loopback_service(self):
+        text = _read("deploy", "caddy", "Caddyfile.example")
+        self.assertIn("reverse_proxy 127.0.0.1:8080", text)
+
+    def test_caddy_example_blocks_dashboard(self):
+        text = _read("deploy", "caddy", "Caddyfile.example")
+        self.assertIn("path /dashboard*", text)
+        self.assertTrue(
+            re.search(r"respond\s+@dashboard\s+404", text),
+            "Caddy example must respond 404 to /dashboard",
+        )
+        self.assertIn("--trusted-proxy 127.0.0.1", text)
