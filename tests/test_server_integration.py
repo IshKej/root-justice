@@ -26,7 +26,6 @@ from artex_antidote.decoy import CANARY_MARKER
 from artex_antidote.intel import ThreatIntel
 from artex_antidote.persistence import DurableRegistry
 from artex_antidote.server import ShieldEngine, make_handler
-from artex_antidote.shield import DetectionResult
 from http.server import ThreadingHTTPServer
 
 
