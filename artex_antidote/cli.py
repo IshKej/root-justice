@@ -29,7 +29,7 @@ from .reporter import (
     validate_stix_bundle,
     verify_bundle,
 )
-from .server import ShieldEngine, export_crowdsec_decisions, make_handler, serve
+from .server import ShieldEngine, make_handler
 from .shield import ArtexShield, RequestEvent, VirtualPatchRegistry
 from .swarm import DefenderSwarmCoordinator
 from .taxii import Taxii21Client
