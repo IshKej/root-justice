@@ -13,7 +13,7 @@ from pathlib import Path
 
 from artex_antidote import attribution as attribution_mod
 from artex_antidote.attribution import attribute_origin, lookup_asn, lookup_rdap, reverse_engineer_request
-from artex_antidote.evidence import EvidenceStore, EvidenceRecord, build_review_manifest, header_fingerprint
+from artex_antidote.evidence import EvidenceStore, EvidenceRecord, build_review_manifest
 from artex_antidote.host_audit import check_local_ports
 from artex_antidote.origin import TrustedProxies, resolve_origin, CONFIDENCE_SOCKET, CONFIDENCE_TRUSTED, CONFIDENCE_ASSERTED
 from artex_antidote.reporter import (
