@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import ssl
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 __all__ = [
     "TLSConfigError",
