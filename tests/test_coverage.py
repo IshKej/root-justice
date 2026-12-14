@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import unittest
 
-from artex_antidote import coverage
 from artex_antidote.coverage import (
     COVERAGE,
     STATUSES,
