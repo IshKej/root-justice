@@ -1,0 +1,19 @@
+# Root Justice behind Caddy (TLS-terminating reverse proxy).
+#
+# Pair this with the service started as:
+#   root-justice serve --host 127.0.0.1 --port 8080 --trusted-proxy 127.0.0.1 ...
+# --trusted-proxy 127.0.0.1 tells Root Justice to believe X-Forwarded-For ONLY
+# from this proxy. Caddy sets X-Forwarded-For automatically on reverse_proxy,
+# so origin attribution sees the real client IP and external callers cannot
+# spoof the header. See deploy/root-justice.env.example for the full flag list.
+
+shield.example.com {
+	# The dashboard is an operator UI. Never expose it externally: answer 404
+	# (not 403, to avoid confirming the route exists) for anything under it.
+	@dashboard path /dashboard*
+	respond @dashboard 404
+
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
