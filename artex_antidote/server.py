@@ -36,7 +36,6 @@ Integrated request-path features (all optional, backward-compatible defaults):
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import json
 import signal
 import ssl
@@ -47,6 +46,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from ._netutil import valid_ip
 from . import tarpit as tarpit_mod
 from . import tlsconf
 from .attribution import reverse_engineer_request
@@ -418,10 +418,10 @@ def _is_loopback(host: str) -> bool:
     Used to gate the operator dashboard to on-box callers only. Parsing is
     best-effort; a hostname such as ``localhost`` is accepted explicitly.
     """
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return host in ("localhost",)
+    addr = valid_ip(host)
+    if addr is not None:
+        return addr.is_loopback
+    return host in ("localhost",)
 
 
 def make_handler(
