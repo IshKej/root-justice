@@ -4,7 +4,6 @@ All tests run offline: the single network seam ``intel._http_get`` is
 monkeypatched, and file-based feeds use a tempfile. No admin, no sockets.
 """
 
-import ipaddress
 import tempfile
 import unittest
 from pathlib import Path

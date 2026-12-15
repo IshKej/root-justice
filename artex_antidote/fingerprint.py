@@ -40,7 +40,7 @@ store it alongside ``evidence.header_fingerprint`` for correlation/clustering.
 from __future__ import annotations
 
 import hashlib
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Iterable, List, Mapping, Optional, Sequence, Tuple
 
 
 # --- GREASE (RFC 8701) -------------------------------------------------------

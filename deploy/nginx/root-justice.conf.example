@@ -1,0 +1,32 @@
+# Root Justice behind nginx (TLS-terminating reverse proxy).
+#
+# Pair this with the service started as:
+#   root-justice serve --host 127.0.0.1 --port 8080 --trusted-proxy 127.0.0.1 ...
+# --trusted-proxy 127.0.0.1 tells Root Justice to believe X-Forwarded-For ONLY
+# from this proxy, so origin attribution sees the real client IP while external
+# callers cannot spoof the header (the app ignores it unless it comes from a
+# trusted proxy). See deploy/root-justice.env.example for the full flag list.
+
+server {
+    listen 443 ssl;
+    server_name shield.example.com;
+
+    # ssl_certificate / ssl_certificate_key go here (managed by your ACME client).
+
+    # The dashboard is an operator UI. Never expose it externally: return 404
+    # (not 403, to avoid confirming the route exists) for anything under it.
+    location /dashboard {
+        return 404;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        # Append the client IP to the forwarding chain; Root Justice reads the
+        # left-most untrusted entry when attributing origins.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 30s;
+    }
+}
