@@ -11,30 +11,21 @@ from __future__ import annotations
 
 import contextlib
 import io
-import signal
 import sys
 import unittest
+from unittest.mock import patch
 
 from artex_antidote import cli, server
 
 
 class _FakeHTTPD:
-    """Stand-in for ThreadingHTTPServer: records the address, never blocks.
-
-    serve_forever raises SIGINT, which is the shutdown path both callers
-    handle: ``_run_serve`` catches the resulting KeyboardInterrupt on the main
-    thread, and ``server.serve``'s own SIGINT handler sets its stop event.
-    """
-
-    instances = []
+    """Stand-in for ThreadingHTTPServer that does not bind a socket."""
 
     def __init__(self, addr, handler):
-        self.addr = addr
-        self.handler = handler
-        _FakeHTTPD.instances.append(self)
+        pass
 
     def serve_forever(self):
-        signal.raise_signal(signal.SIGINT)
+        return
 
     def shutdown(self):
         pass
@@ -70,21 +61,25 @@ def _run_cli(argv):
 class StatuteNoticeWiringTests(unittest.TestCase):
     def setUp(self):
         _FakeEngine.calls = []
-        _FakeHTTPD.instances = []
-        self._orig_cli_engine = cli.ShieldEngine
-        self._orig_cli_httpd = cli.ThreadingHTTPServer
-        self._orig_srv_engine = server.ShieldEngine
-        self._orig_srv_httpd = server.ThreadingHTTPServer
-        cli.ShieldEngine = _FakeEngine
-        cli.ThreadingHTTPServer = _FakeHTTPD
-        server.ShieldEngine = _FakeEngine
-        server.ThreadingHTTPServer = _FakeHTTPD
+        for module in (cli, server):
+            for name, fake in (
+                ("ShieldEngine", _FakeEngine),
+                ("ThreadingHTTPServer", _FakeHTTPD),
+            ):
+                patcher = patch.object(module, name, fake)
+                patcher.start()
+                self.addCleanup(patcher.stop)
 
-    def tearDown(self):
-        cli.ShieldEngine = self._orig_cli_engine
-        cli.ThreadingHTTPServer = self._orig_cli_httpd
-        server.ShieldEngine = self._orig_srv_engine
-        server.ThreadingHTTPServer = self._orig_srv_httpd
+    def _serve(self, **kwargs):
+        # Exercise argument wiring without starting a thread or installing
+        # process-wide signal handlers that would outlive this test.
+        with (
+            patch.object(server, "threading") as threading,
+            patch.object(server, "signal"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            threading.Event.return_value.wait.return_value = True
+            server.serve(port=0, **kwargs)
 
     def test_flag_defaults_off(self):
         stdout, _, code = _run_cli(["serve", "--port", "0"])
@@ -100,13 +95,11 @@ class StatuteNoticeWiringTests(unittest.TestCase):
         self.assertIs(_FakeEngine.calls[0]["statute_notice"], True)
 
     def test_serve_function_defaults_off(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            server.serve(port=0)
+        self._serve()
         self.assertIs(_FakeEngine.calls[0]["statute_notice"], False)
 
     def test_serve_function_forwards_statute_notice(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            server.serve(port=0, statute_notice=True)
+        self._serve(statute_notice=True)
         self.assertIs(_FakeEngine.calls[0]["statute_notice"], True)
 
 
