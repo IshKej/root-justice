@@ -305,6 +305,8 @@ def argon2id_recommended_params() -> Dict[str, object]:
 def password_policy_report(
     sample_hashes: List[str],
     fetch: Callable[[str], str] = _http_get,
+    *,
+    breach_check: bool = False,
 ) -> Dict[str, object]:
     """Audit a sample of stored password hashes and summarize posture.
 
@@ -315,12 +317,19 @@ def password_policy_report(
 
     Args:
         sample_hashes: Stored hashes to classify.
-        fetch: Network seam (reserved; not used for stored-hash classification,
-            which is purely structural and offline).
+        fetch: Network seam (reserved for the opt-in breach check; stored-hash
+            classification itself is purely structural and offline).
+        breach_check: Opt-in. When true, each unsalted SHA-1 digest is also
+            looked up against Have I Been Pwned via ``hibp_range_check``
+            (k-anonymity: only the first 5 characters of the digest leave the
+            machine). Off by default; no network call happens unless enabled.
 
     Returns:
         A report dict with per-hash classifications, counts, a weak ratio and a
-        prioritized recommendation list.
+        prioritized recommendation list. With ``breach_check`` enabled, each
+        classification also carries ``breach_check`` (a human-readable status)
+        and ``breach_count`` (int, ``0`` when listed with a zero count, or
+        ``None`` when not found, skipped, or the lookup was unavailable).
     """
     classifications: List[Dict[str, object]] = []
     counts = {"WEAK": 0, "STRONG": 0, "UNKNOWN": 0}
@@ -328,6 +337,21 @@ def password_policy_report(
 
     for h in sample_hashes or []:
         c = classify_hash(h)
+        if breach_check:
+            if c.get("scheme") == "sha1":
+                count = hibp_range_check(h, fetch=fetch)
+                c["breach_count"] = count
+                if count:
+                    c["breach_check"] = f"breached (seen {count} times)"
+                elif count == 0:
+                    c["breach_check"] = "not breached"
+                else:
+                    c["breach_check"] = "not breached or lookup unavailable"
+            else:
+                c["breach_count"] = None
+                c["breach_check"] = (
+                    "skipped (k-anonymity check applies to unsalted SHA-1 only)"
+                )
         classifications.append(c)
         verdict = str(c["verdict"])
         counts[verdict] = counts.get(verdict, 0) + 1
