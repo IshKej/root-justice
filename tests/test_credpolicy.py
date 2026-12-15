@@ -205,6 +205,60 @@ class PolicyReportTests(unittest.TestCase):
         report = password_policy_report(["a" * 40], fetch=boom)
         self.assertEqual(report["counts"]["WEAK"], 1)
 
+    def test_breach_check_off_by_default(self):
+        digest = hashlib.sha1(b"password").hexdigest()
+
+        def boom(url):
+            raise AssertionError("no network call unless breach_check is enabled")
+
+        report = password_policy_report([digest], fetch=boom)
+        self.assertNotIn("breach_check", report["classifications"][0])
+        self.assertNotIn("breach_count", report["classifications"][0])
+
+    def test_breach_check_reports_count_for_sha1(self):
+        digest = hashlib.sha1(b"password").hexdigest()
+        suffix = digest.upper()[5:]
+        seen = {}
+
+        def fake_fetch(url):
+            seen["url"] = url
+            return f"{suffix}:4242\r\n"
+
+        report = password_policy_report([digest], fetch=fake_fetch, breach_check=True)
+        entry = report["classifications"][0]
+        self.assertEqual(entry["breach_count"], 4242)
+        self.assertEqual(entry["breach_check"], "breached (seen 4242 times)")
+        # k-anonymity: only the 5-char prefix ever leaves the machine.
+        self.assertTrue(seen["url"].endswith(digest.upper()[:5]))
+        self.assertNotIn(suffix, seen["url"])
+
+    def test_breach_check_not_breached(self):
+        digest = hashlib.sha1(b"a-very-unique-passphrase-xyz").hexdigest()
+
+        def fake_fetch(url):
+            return "F" * 35 + ":9\n"
+
+        report = password_policy_report([digest], fetch=fake_fetch, breach_check=True)
+        entry = report["classifications"][0]
+        self.assertIsNone(entry["breach_count"])
+        self.assertEqual(entry["breach_check"], "not breached or lookup unavailable")
+
+    def test_breach_check_skips_non_sha1(self):
+        def boom(url):
+            raise AssertionError("non-SHA-1 hashes must not be looked up")
+
+        report = password_policy_report(
+            ["$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA"],
+            fetch=boom,
+            breach_check=True,
+        )
+        entry = report["classifications"][0]
+        self.assertIsNone(entry["breach_count"])
+        self.assertEqual(
+            entry["breach_check"],
+            "skipped (k-anonymity check applies to unsalted SHA-1 only)",
+        )
+
 
 class SeamTests(unittest.TestCase):
     def test_http_get_rejects_non_http_scheme(self):
