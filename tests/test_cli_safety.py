@@ -18,6 +18,7 @@ monkeypatched so nothing touches the network.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import sys
@@ -27,6 +28,7 @@ from pathlib import Path
 
 from artex_antidote import __version__, cli
 from artex_antidote import attribution as attribution_mod
+from artex_antidote import credpolicy as credpolicy_mod
 
 
 def _run_cli(argv: list[str]) -> tuple[str, str, int]:
@@ -135,6 +137,63 @@ class TestPostureLabelRename(unittest.TestCase):
             ])
             self.assertEqual(code, 0, stderr)
             self.assertTrue(Path(out_html).exists())
+
+
+class TestCheckPasswordPolicyBreachCheck(unittest.TestCase):
+    """``check-password-policy --breach-check`` wires hibp_range_check in.
+
+    The HIBP seam (``credpolicy._http_get``) is monkeypatched, so these tests
+    never touch the network.
+    """
+
+    def _digest_and_suffix(self, password: str) -> tuple[str, str]:
+        digest = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
+        return digest, digest[5:]
+
+    def test_breach_check_reports_count(self) -> None:
+        digest, suffix = self._digest_and_suffix("password")
+        seen = {}
+
+        def fake_get(url):
+            seen["url"] = url
+            return f"{suffix}:4242\r\n"
+
+        orig = credpolicy_mod._http_get
+        credpolicy_mod._http_get = fake_get
+        try:
+            stdout, stderr, code = _run_cli([
+                "check-password-policy", "--hash", digest, "--breach-check",
+            ])
+        finally:
+            credpolicy_mod._http_get = orig
+
+        self.assertEqual(code, 0)
+        entry = json.loads(stdout)["classifications"][0]
+        self.assertEqual(entry["breach_count"], 4242)
+        self.assertEqual(entry["breach_check"], "breached (seen 4242 times)")
+        # k-anonymity: only the 5-char prefix ever leaves the machine.
+        self.assertTrue(seen["url"].endswith(digest[:5]))
+        self.assertNotIn(suffix, seen["url"])
+
+    def test_breach_check_off_by_default_makes_no_network_call(self) -> None:
+        digest, _ = self._digest_and_suffix("password")
+
+        def boom(url):
+            raise AssertionError("no network call unless --breach-check is given")
+
+        orig = credpolicy_mod._http_get
+        credpolicy_mod._http_get = boom
+        try:
+            stdout, stderr, code = _run_cli([
+                "check-password-policy", "--hash", digest,
+            ])
+        finally:
+            credpolicy_mod._http_get = orig
+
+        self.assertEqual(code, 0)
+        entry = json.loads(stdout)["classifications"][0]
+        self.assertNotIn("breach_check", entry)
+        self.assertNotIn("breach_count", entry)
 
 
 class TestTopLevelErrorHandling(unittest.TestCase):

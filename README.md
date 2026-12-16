@@ -175,14 +175,16 @@ excludes low-confidence (spoofable) origins automatically.
 root-justice firmware-audit <image> [--deep]        # scan your own firmware/binary for leaked secrets (--deep adds REA)
 root-justice domain-watch example.com               # enumerate lookalike/homoglyph domains of YOUR brand, flag registered
 root-justice cloud-posture --bucket <url> [...]      # probe YOUR S3/GCS/Azure URLs for public exposure (repeatable)
-root-justice check-password-policy --hash <h> [...]  # classify stored hashes; --hash-file <file> reads one per line
+root-justice check-password-policy --hash <h> [...]  # classify stored hashes; --hash-file <file> reads one per line; --breach-check (opt-in) adds a HIBP k-anonymity lookup for unsalted SHA-1
 root-justice harden-guide [--endpoint|--wifi] [--markdown] [--quickcheck]   # endpoint/Wi-Fi hardening baselines
 root-justice coverage [--markdown]                   # the defense-coverage control matrix below
 ```
 `firmware-audit`, `check-password-policy`, `harden-guide` and `coverage` are
-fully offline. `domain-watch` uses DNS resolution and `cloud-posture` makes
-HTTP(S) probes — both only against the operator's **own** assets. Stored hashes
-are never transmitted: classification is purely structural.
+fully offline by default. `domain-watch` uses DNS resolution and `cloud-posture`
+makes HTTP(S) probes — both only against the operator's **own** assets. Stored
+hashes are never transmitted: classification is purely structural. The opt-in
+`--breach-check` flag on `check-password-policy` queries Have I Been Pwned with
+k-anonymity — only the first 5 characters of each SHA-1 digest leave the machine.
 
 ## PII & retention
 

@@ -236,6 +236,9 @@ def main() -> None:
                      help="A stored hash to classify (repeatable)")
     cpp.add_argument("--hash-file", default="",
                      help="File of stored hashes, one per line (combined with any --hash values)")
+    cpp.add_argument("--breach-check", action="store_true",
+                     help="Opt-in: also check unsalted SHA-1 hashes against Have I Been Pwned "
+                          "(k-anonymity; only the first 5 chars of each digest leave the machine)")
 
     hgd = sub.add_parser("harden-guide",
                          help="Print endpoint/Wi-Fi hardening baselines (advisory; no live enforcement)")
@@ -306,7 +309,11 @@ def _dispatch(args: argparse.Namespace) -> None:
                 line = line.strip()
                 if line:
                     hashes.append(line)
-        print(json.dumps(credpolicy.password_policy_report(hashes), indent=2))
+        print(json.dumps(credpolicy.password_policy_report(
+            hashes,
+            fetch=credpolicy._http_get,
+            breach_check=args.breach_check,
+        ), indent=2))
         return
 
     if args.cmd == "harden-guide":
