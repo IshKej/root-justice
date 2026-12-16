@@ -204,9 +204,9 @@ class TelemetryTests(unittest.TestCase):
 # --------------------------------------------------------------------------- #
 class LoopbackHelperTests(unittest.TestCase):
     def test_is_loopback(self) -> None:
-        for host in ("127.0.0.1", "127.0.0.5", "::1", "localhost"):
+        for host in ("127.0.0.1", "127.0.0.2", "127.0.0.5", "::1", "localhost"):
             self.assertTrue(_is_loopback(host), host)
-        for host in ("203.0.113.45", "10.0.0.1", "8.8.8.8", "not-an-ip"):
+        for host in ("203.0.113.45", "10.0.0.1", "8.8.8.8", "not-an-ip", ""):
             self.assertFalse(_is_loopback(host), host)
 
 
